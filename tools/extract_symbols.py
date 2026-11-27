@@ -73,6 +73,23 @@ def path_d(items, close):
     return "".join(parts)
 
 
+def with_clips(drawings):
+    """Pairs every stroke/fill with the shaped clip paths active for it (a list, outermost first).
+
+    get_drawings(extended=True) lists clips and groups with a nesting `level`; a drawing at level L is
+    clipped by the open clips below it. Plain rectangle clips are only the drawing's bounds here, so skip them.
+    """
+    stack, out = [], []
+    for x in drawings:
+        lvl = x.get("level", 0)
+        if x["type"] in ("clip", "group"):
+            stack = stack[:lvl] + [x]
+            continue
+        active = [c for c in stack[:lvl] if c["type"] == "clip" and [i[0] for i in c["items"]] != ["re"]]
+        out.append((x, active))
+    return out
+
+
 def path_el(x):
     t = x["type"]
     a = f'<path d="{path_d(x["items"], x.get("closePath"))}" fill="{colour(x.get("fill")) if "f" in t else "none"}"'
@@ -102,9 +119,9 @@ def extract(pdf):
     cards, sections = [], []
     for page in doc:
         spans = [s for b in page.get_text("dict")["blocks"] for l in b.get("lines", []) for s in l["spans"] if s["text"].strip()]
-        drawings = page.get_drawings()
+        drawings = with_clips(page.get_drawings(extended=True))
         heads = [s for s in spans if s["color"] == BLUE and round(s["size"]) == 12]
-        boxes = [x for x in drawings if is_grey(x) and x["rect"].width > 200 and x["rect"].height < 120]
+        boxes = [x for x, _ in drawings if is_grey(x) and x["rect"].width > 200 and x["rect"].height < 120]
         for box in boxes:
             R = box["rect"]
             inside = [s for s in spans if R.contains(pymupdf.Rect(s["bbox"]))]
@@ -119,8 +136,9 @@ def extract(pdf):
             reg = pymupdf.Rect(num["bbox"][2] + 2, R.y0 + 2, tx - 2, R.y1 - 2)
             inreg = lambda r: reg.x0 - 1 <= r.x0 and r.x1 <= reg.x1 + 1 and reg.y0 - 1 <= r.y0 and r.y1 <= reg.y1 + 1
             sym_spans = [s for s in inside if s is not num and s not in title + fi + note and inreg(pymupdf.Rect(s["bbox"]))]
-            sym_draw = [x for x in drawings if not is_grey(x) and inreg(x["rect"])]
-            rects = [x["rect"] for x in sym_draw] + [pymupdf.Rect(s["bbox"]) for s in sym_spans]
+            sym_draw = [(x, clips) for x, clips in drawings if not is_grey(x) and inreg(x["rect"])]
+            # a clipped drawing only shows inside its clip, so measure the clip instead
+            rects = [clips[-1]["scissor"] if clips else x["rect"] for x, clips in sym_draw] + [pymupdf.Rect(s["bbox"]) for s in sym_spans]
             x0, y0 = min(r.x0 for r in rects), min(r.y0 for r in rects)
             x1, y1 = max(r.x1 for r in rects), max(r.y1 for r in rects)
             w, h = max(x1 - x0 + 2 * PAD, MIN_W), max(y1 - y0 + 2 * PAD, MIN_H)
@@ -129,11 +147,23 @@ def extract(pdf):
             sec = re.sub(r"^\d+\.\s*", "", above[-1]["text"]) if above else sections[-1]
             if not sections or sections[-1] != sec:
                 sections.append(sec)
+            n = int(num["text"])
+            defs, body, clip_ids = [], [], {}
+            for x, clips in sym_draw:
+                el = path_el(x)
+                for c in reversed(clips):  # innermost clip wraps the drawing first
+                    if id(c) not in clip_ids:
+                        # ids are unique per symbol; repeats of the same symbol on a page carry identical clips
+                        clip_ids[id(c)] = f"s{n}c{len(clip_ids) + 1}"
+                        rule = ' clip-rule="evenodd"' if c.get("even_odd") else ""
+                        defs.append(f'<clipPath id="{clip_ids[id(c)]}"><path d="{path_d(c["items"], c.get("closePath"))}"{rule}/></clipPath>')
+                    el = f'<g clip-path="url(#{clip_ids[id(c)]})">{el}</g>'
+                body.append(el)
             cards.append({
-                "n": int(num["text"]), "sec": sections.index(sec) + 1,
+                "n": n, "sec": sections.index(sec) + 1,
                 "sv": join(title), "fi": join(fi), "note": join(note),
                 "vb": " ".join(fmt(v) for v in (cx - w / 2, cy - h / 2, w, h)),
-                "svg": "".join([path_el(x) for x in sym_draw] + [text_el(s) for s in sym_spans]),
+                "svg": (f"<defs>{''.join(defs)}</defs>" if defs else "") + "".join(body + [text_el(s) for s in sym_spans]),
             })
     cards.sort(key=lambda c: c["n"])
     assert [c["n"] for c in cards] == list(range(1, len(cards) + 1)), "card numbers are not 1..N"
