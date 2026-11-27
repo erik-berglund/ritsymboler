@@ -17,6 +17,8 @@ import pymupdf
 
 BLUE = 0x1D4E89          # card numbers and section headings
 MIN_W, MIN_H, PAD = 60, 34, 4   # smallest viewBox (PDF points) so small symbols aren't blown up
+# Wording the game uses instead of the PDF's (applied to the Swedish name, Finnish name and note)
+RENAME = {"Serieströmställare": "Kronströmställare", "Sarjakytkin, kruunukytkin": "Kruunukytkin"}
 
 
 def fmt(v):
@@ -41,6 +43,8 @@ def join(spans):
     text = " ".join(s["text"].strip() for s in spans)
     # line breaks after a hyphen: "1-" + "del" -> "1-del", "vatten-" + "och" -> "vatten- och"
     text = re.sub(r"(\w)- (\w+)", lambda m: m.group(1) + ("- " if m.group(2) in ("och", "eller") else "-") + m.group(2), text)
+    for old, new in RENAME.items():
+        text = text.replace(old, new)
     return re.sub(r"\s+", " ", text).strip()
 
 
