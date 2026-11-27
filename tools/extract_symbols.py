@@ -18,7 +18,7 @@ import pymupdf
 BLUE = 0x1D4E89          # card numbers and section headings
 MIN_W, MIN_H, PAD = 60, 34, 4   # smallest viewBox (PDF points) so small symbols aren't blown up
 # Wording the game uses instead of the PDF's (applied to the Swedish name, Finnish name and note)
-RENAME = {"Serieströmställare": "Kronströmställare", "Sarjakytkin, kruunukytkin": "Kruunukytkin"}
+RENAME = {"Sarjakytkin, kruunukytkin": "Kruunukytkin"}
 
 
 def fmt(v):
