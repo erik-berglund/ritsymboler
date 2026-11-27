@@ -242,7 +242,11 @@ function loadSection(id) {
   syms = SYMBOLS.filter(s => !secId || s.sec === secId);
   store.set('section', secId);
 }
-const symHtml = (s, cls = '') => `<div class="sym ${cls}"><svg viewBox="${s.vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s.svg}</svg></div>`;
+// Clip ids must be unique on the page: a url(#id) that finds a copy inside a hidden section isn't applied
+let svgUid = 0;
+const symSvg = s => { const k = ++svgUid;
+  return `<svg viewBox="${s.vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s.svg.replace(/\b(s\d+c\d+)\b/g, `$1-${k}`)}</svg>`; };
+const symHtml = (s, cls = '') => `<div class="sym ${cls}">${symSvg(s)}</div>`;
 const box = s => progress[s.n] || 0;
 const starsHtml = n => '<span class="stars">' + [0,1,2].map(k => k < n ? '★' : '<span class="off">★</span>').join('') + '</span>';
 const tileHtml = (s, showName) => `<div class="tile">${symHtml(s)}${showName ? `<span class="nr">${s.n}</span> ${esc(s.sv)}` : ''}</div>`;
@@ -295,7 +299,7 @@ function startLearn() {
 function showLearn() {
   const s = learnOrder[learnIdx];
   $('flip').classList.remove('on');
-  $('learnSym').innerHTML = `<svg viewBox="${s.vb}" aria-hidden="true">${s.svg}</svg>`;
+  $('learnSym').innerHTML = symSvg(s);
   $('learnBack').innerHTML = `<div class="sv">${esc(s.sv)}</div><div class="fi">${esc(s.fi)}</div>` +
     (s.note ? `<div class="note">${esc(s.note)}</div>` : '') + `<div class="note" style="opacity:.6">nr ${s.n}</div>`;
   $('learnCount').textContent = (learnIdx + 1) + ' / ' + learnOrder.length;
