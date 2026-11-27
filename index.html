@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3b5bdb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ritsymboler">
+<title>Ritsymboler</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233b5bdb'/%3E%3Ccircle cx='13' cy='19' r='6' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3Cpath d='M17 15l7-7 2 2' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f3ee; --card: #fff; --ink: #1f2430; --muted: #6b7280; --line: #e5e1d8;
+    --accent: #3b5bdb; --accent-soft: #e7ecff; --good: #2f9e44; --good-soft: #e3f6e8;
+    --bad: #e03131; --bad-soft: #fdecec; --gold: #f59f00;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15171c; --card: #1f222a; --ink: #eceef2; --muted: #9aa1ad; --line: #2e323c;
+      --accent: #7b93ff; --accent-soft: #262d4a; --good: #51cf66; --good-soft: #1d3324;
+      --bad: #ff6b6b; --bad-soft: #3a2224; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); min-height: 100dvh;
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button, select { font: inherit; color: inherit; touch-action: manipulation; }
+  .wrap { max-width: 720px; margin: 0 auto;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) calc(16px + var(--safe-b)) max(12px, env(safe-area-inset-left)); }
+
+  /* Header: two compact rows on phones */
+  header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  header h1 { font-size: 19px; margin: 0; cursor: pointer; flex: 1; white-space: nowrap; }
+  .stats { display: flex; gap: 6px; width: 100%; order: 3; }
+  .pill { background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+    padding: 3px 10px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .pill b { color: var(--ink); }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card);
+    font-size: 18px; display: grid; place-items: center; cursor: pointer; }
+  @media (min-width: 560px) { .stats { width: auto; order: 0; } header h1 { flex: 0 1 auto; } .stats { margin-left: auto; } }
+
+  .btn { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; min-height: 48px;
+    cursor: pointer; transition: transform .08s, background .15s; text-align: center; }
+  .btn:active { transform: scale(.97); }
+  @media (hover: hover) { .btn:hover { background: var(--accent-soft); } }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.small { padding: 6px 12px; min-height: 36px; font-size: 14px; border-radius: 10px; }
+  .btn:disabled { opacity: .45; pointer-events: none; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+  .muted { color: var(--muted); }
+  .hidden { display: none !important; }
+
+  /* The drawings are black-on-white like on paper, also in dark mode */
+  .sym { background: #fff; color: #111; border-radius: 12px; display: block; --sym-bg: #fff; }
+  .sym svg { display: block; width: 100%; height: 100%; }
+  .sym text { font-family: "DejaVu Sans", Verdana, Geneva, sans-serif; fill: currentColor; }
+
+  /* Home */
+  .sec-select { width: 100%; padding: 10px 12px; min-height: 48px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--card); font-weight: 600; margin-bottom: 12px; }
+  .progress { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 4px 0; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--good)); transition: width .4s; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .mode { text-align: left; padding: 14px; border-radius: 16px; }
+  .mode .ico { font-size: 26px; line-height: 1; }
+  .mode h3 { margin: 8px 0 2px; font-size: 16px; }
+  .mode p { margin: 0; font-size: 13px; color: var(--muted); }
+  .symgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  @media (min-width: 560px) { .symgrid { grid-template-columns: repeat(5, 1fr); } }
+  .tile { font-size: 12px; text-align: center; line-height: 1.25; }
+  .tile .sym { aspect-ratio: 16/10; padding: 4px; border: 1px solid var(--line); }
+  .tile .nr { font-weight: 700; color: var(--muted); }
+  .stars { color: var(--gold); letter-spacing: 1px; font-size: 12px; display: block; height: 16px; }
+  .stars .off { color: var(--line); }
+
+  /* Game */
+  .hud { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+  .hud .spacer { flex: 1; }
+  .timer { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
+  .timer > div { height: 100%; background: var(--gold); width: 100%; }
+  .stage { display: grid; gap: 12px; }
+  .big-sym { width: 100%; aspect-ratio: 16/10; max-height: 38dvh; padding: 10px; margin: 0 auto;
+    box-shadow: 0 6px 24px rgba(0,0,0,.10); border: 1px solid var(--line); }
+  .prompt { font-size: 22px; font-weight: 700; text-align: center; padding: 8px 0; }
+  .choices { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 560px) { .choices { grid-template-columns: 1fr 1fr; } }
+  .choices .btn { font-size: 16px; min-height: 54px; text-align: left; display: flex; gap: 10px; align-items: center; }
+  .choices .key { flex: none; width: 24px; height: 24px; border-radius: 7px; background: var(--accent-soft); color: var(--accent);
+    font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+  .sym-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sym-choices button { padding: 0; border: 3px solid var(--line); border-radius: 15px; overflow: hidden; cursor: pointer;
+    background: #fff; aspect-ratio: 16/11; }
+  .sym-choices .sym { height: 100%; padding: 6px; border-radius: 0; }
+  .right { background: var(--good-soft) !important; border-color: var(--good) !important; opacity: 1 !important; }
+  .sym-choices button:disabled:not(.right):not(.wrong) { opacity: .45; }
+  .wrong { background: var(--bad-soft) !important; border-color: var(--bad) !important; opacity: 1 !important; }
+  .feedback { min-height: 24px; font-weight: 600; text-align: center; margin-top: 12px; }
+  .feedback.good { color: var(--good); } .feedback.bad { color: var(--bad); }
+  .explain { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); font-size: 15px; }
+  .explain .fi { font-style: italic; color: var(--muted); }
+  .next-bar { position: sticky; bottom: calc(8px + var(--safe-b)); margin-top: 12px; }
+  .next-bar .btn { width: 100%; }
+  .float { position: fixed; pointer-events: none; font-weight: 800; font-size: 22px; color: var(--good);
+    animation: up 0.9s ease-out forwards; z-index: 5; }
+  @keyframes up { to { transform: translateY(-60px); opacity: 0; } }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 25% { transform: translateX(-6px);} 75% { transform: translateX(6px);} }
+  .pop { animation: pop .3s; }
+  @keyframes pop { 50% { transform: scale(1.15); } }
+
+  /* Study cards */
+  .flip { width: 100%; aspect-ratio: 4/3; max-height: 55dvh; perspective: 1000px; cursor: pointer; margin: 0 auto; user-select: none; }
+  .flip-inner { position: relative; width: 100%; height: 100%; transition: transform .45s; transform-style: preserve-3d; }
+  .flip.on .flip-inner { transform: rotateY(180deg); }
+  .flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 18px; overflow: hidden;
+    border: 1px solid var(--line); }
+  .flip-face.sym { padding: 16px; }
+  .flip-back { transform: rotateY(180deg); background: #3b5bdb; color: #fff; display: grid; place-content: center;
+    text-align: center; padding: 18px; gap: 8px; }
+  .flip-back .sv { font-size: 24px; font-weight: 700; }
+  .flip-back .fi { font-style: italic; opacity: .85; }
+  .flip-back .note { font-size: 15px; opacity: .9; }
+  .learn-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Results */
+  .big { font-size: 44px; font-weight: 800; margin: 4px 0; }
+  .medal { font-size: 56px; }
+  .result-btns { display: grid; gap: 8px; margin-top: 18px; }
+  canvas#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+  <header>
+    <h1 onclick="go('home')">⚡ Ritsymboler</h1>
+    <div class="stats">
+      <span class="pill">Nivå <b id="lvl">1</b></span>
+      <span class="pill">⭐ <b id="xp">0</b> XP</span>
+      <span class="pill">🔥 <b id="daily">0</b> dagar</span>
+    </div>
+    <button class="icon-btn" id="muteBtn" aria-label="Ljud">🔊</button>
+  </header>
+
+  <!-- HOME -->
+  <section id="home">
+    <select class="sec-select" id="secSel" aria-label="Avsnitt"></select>
+    <div class="card">
+      <div class="progress"><div id="masteryBar"></div></div>
+      <div class="muted" id="masteryText" style="font-size:14px"></div>
+      <div class="modes">
+        <button class="btn mode" onclick="startLearn()"><div class="ico">📚</div><h3>Studiekort</h3><p>Vänd korten i egen takt.</p></button>
+        <button class="btn mode" onclick="startGame('sym')"><div class="ico">🔍</div><h3>Vad är det?</h3><p>Se symbolen, välj namnet.</p></button>
+        <button class="btn mode" onclick="startGame('find')"><div class="ico">🎯</div><h3>Hitta symbolen</h3><p>Se namnet, välj symbolen.</p></button>
+        <button class="btn mode" onclick="startGame('fi')"><div class="ico">🇫🇮</div><h3>På finska</h3><p>Se symbolen, välj det finska namnet.</p></button>
+      </div>
+      <div id="lastMissedBox" class="hidden" style="margin-top:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <b id="lastMissedTitle" style="font-size:15px"></b>
+          <button class="btn small primary" id="lastMissedBtn">Öva dessa</button>
+        </div>
+        <div class="symgrid" id="lastMissedList"></div>
+      </div>
+      <p class="muted" style="font-size:13px;margin:14px 0 0">Varje omgång går igenom alla symboler i avsnittet en gång. Målet är noll missar.
+        Svara rätt 3 gånger i rad på en symbol för ★★★.</p>
+      <div class="symgrid" id="symgrid"></div>
+      <div style="text-align:right;margin-top:14px"><button class="btn small" onclick="resetProgress()">Nollställ stjärnorna</button></div>
+    </div>
+  </section>
+
+  <!-- LEARN -->
+  <section id="learn" class="card hidden">
+    <div class="stage">
+      <div class="hud"><span class="pill" id="learnCount"></span><span class="spacer"></span>
+        <button class="btn small" onclick="go('home')">Klar</button></div>
+      <div class="flip" id="flip">
+        <div class="flip-inner">
+          <div class="flip-face sym" id="learnSym"></div>
+          <div class="flip-face flip-back" id="learnBack"></div>
+        </div>
+      </div>
+      <div class="muted" style="font-size:13px;text-align:center">Tryck på kortet för att vända. Svep för nästa.</div>
+      <div class="learn-nav">
+        <button class="btn" onclick="learnStep(-1)">← Föregående</button>
+        <button class="btn primary" onclick="learnStep(1)">Nästa →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="card hidden">
+    <div class="hud">
+      <span class="pill"><b id="qNum">1</b>/<b id="qTotal"></b></span>
+      <span class="pill">❌ <b id="misses" style="color:var(--bad)">0</b></span>
+      <span class="pill" id="streakPill">🔥 <b id="streak">0</b></span>
+      <span class="spacer"></span>
+      <button class="btn small" onclick="go('home')">Avsluta</button>
+    </div>
+    <div class="timer"><div id="timerBar"></div></div>
+    <div class="stage" id="stage"></div>
+    <div class="feedback" id="feedback"></div>
+    <div id="explain" class="explain hidden"></div>
+    <div class="next-bar hidden" id="nextBar"><button class="btn primary" id="nextBtn">Nästa →</button></div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="card hidden" style="text-align:center">
+    <div class="medal" id="medal"></div>
+    <div class="big" id="finalScore"></div>
+    <div class="muted" id="finalInfo"></div>
+    <div id="newBest" class="hidden" style="color:var(--gold);font-weight:700;margin-top:6px">🏆 Nytt personligt rekord!</div>
+    <div id="reviewBox" class="hidden" style="margin-top:18px;text-align:left">
+      <div class="muted">Symboler att öva på:</div>
+      <div class="symgrid" id="reviewList"></div>
+    </div>
+    <div class="result-btns">
+      <button class="btn primary" id="practiceBtn">Öva på missarna</button>
+      <button class="btn" id="againBtn">Spela alla igen</button>
+      <button class="btn" onclick="go('home')">Till start</button>
+    </div>
+  </section>
+</div>
+
+<script src="symbols.js"></script>
+<script>
+const TIME = 15000, MASTER = 3;
+const MODES = { sym: 'Vad är det?', find: 'Hitta symbolen', fi: 'På finska' };
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('rs:' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('rs:' + k, JSON.stringify(v)); } catch {} },
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+let secId, syms, profile = store.get('profile', { xp: 0, daily: 0, lastDay: '', muted: false, best: {} });
+let progress = store.get('progress', {});   // symbol number -> 0..3 stars, shared by all sections
+
+// ---------- sections & symbols ----------
+function loadSection(id) {
+  secId = SECTIONS[id - 1] ? id : 0;           // 0 = all symbols
+  syms = SYMBOLS.filter(s => !secId || s.sec === secId);
+  store.set('section', secId);
+}
+const symHtml = (s, cls = '') => `<div class="sym ${cls}"><svg viewBox="${s.vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s.svg}</svg></div>`;
+const box = s => progress[s.n] || 0;
+const starsHtml = n => '<span class="stars">' + [0,1,2].map(k => k < n ? '★' : '<span class="off">★</span>').join('') + '</span>';
+const tileHtml = (s, showName) => `<div class="tile">${symHtml(s)}${showName ? `<span class="nr">${s.n}</span> ${esc(s.sv)}` : ''}</div>`;
+
+function resetProgress() {
+  if (!confirm('Nollställa stjärnorna för ' + secName() + '?')) return;
+  syms.forEach(s => delete progress[s.n]);
+  store.set('progress', progress); store.set('lastMissed:' + secId, null); renderHome();
+}
+const secName = () => secId ? SECTIONS[secId - 1] : 'alla symboler';
+
+// ---------- navigation ----------
+function go(view) {
+  clearInterval(timerInt);
+  for (const v of ['home', 'learn', 'game', 'results']) $(v).classList.toggle('hidden', v !== view);
+  if (view === 'home') renderHome();
+  renderHeader(); scrollTo(0, 0);
+}
+
+function renderHeader() {
+  const lvl = Math.floor(Math.sqrt(profile.xp / 100)) + 1;
+  $('lvl').textContent = lvl; $('xp').textContent = profile.xp.toLocaleString('sv');
+  $('daily').textContent = profile.daily; $('muteBtn').textContent = profile.muted ? '🔇' : '🔊';
+}
+
+function renderHome() {
+  $('secSel').innerHTML = `<option value="0">Alla symboler (${SYMBOLS.length})</option>` +
+    SECTIONS.map((n, k) => `<option value="${k + 1}">${k + 1}. ${esc(n)} (${SYMBOLS.filter(s => s.sec === k + 1).length})</option>`).join('');
+  $('secSel').value = secId;
+  const mastered = syms.filter(s => box(s) >= MASTER).length;
+  $('masteryBar').style.width = mastered / syms.length * 100 + '%';
+  $('masteryText').textContent = mastered + ' av ' + syms.length + ' symboler klara' + (mastered === syms.length ? ' – du kan alla! 🎉' : '');
+  const lm = lastMissed(), lmList = lm ? lm.ids.map(n => syms.find(s => s.n === n)).filter(Boolean) : [];
+  $('lastMissedBox').classList.toggle('hidden', !lmList.length);
+  if (lmList.length) {
+    $('lastMissedTitle').textContent = `❌ Missade senast (${MODES[lm.mode]}): ${lmList.length}`;
+    $('lastMissedList').innerHTML = lmList.map(s => tileHtml(s, true)).join('');
+    $('lastMissedBtn').onclick = () => startGame(lm.mode, lmList);
+  }
+  $('symgrid').innerHTML = syms.map(s => `<div class="tile">${symHtml(s)}${starsHtml(box(s))}${
+    box(s) >= 1 ? `<span class="nr">${s.n}</span> ${esc(s.sv)}` : '<span class="muted">?</span>'}</div>`).join('');
+}
+
+// ---------- study cards ----------
+let learnOrder = [], learnIdx = 0;
+function startLearn() {
+  learnOrder = shuffle(syms); learnIdx = 0;
+  go('learn'); showLearn();
+}
+function showLearn() {
+  const s = learnOrder[learnIdx];
+  $('flip').classList.remove('on');
+  $('learnSym').innerHTML = `<svg viewBox="${s.vb}" aria-hidden="true">${s.svg}</svg>`;
+  $('learnBack').innerHTML = `<div class="sv">${esc(s.sv)}</div><div class="fi">${esc(s.fi)}</div>` +
+    (s.note ? `<div class="note">${esc(s.note)}</div>` : '') + `<div class="note" style="opacity:.6">nr ${s.n}</div>`;
+  $('learnCount').textContent = (learnIdx + 1) + ' / ' + learnOrder.length;
+}
+function learnStep(d) { learnIdx = (learnIdx + d + learnOrder.length) % learnOrder.length; showLearn(); }
+$('flip').onclick = () => $('flip').classList.toggle('on');
+let touchX = null;
+$('flip').addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, { passive: true });
+$('flip').addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX; touchX = null;
+  if (Math.abs(dx) > 50) { e.preventDefault(); learnStep(dx < 0 ? 1 : -1); }
+});
+
+// ---------- quiz ----------
+let mode, queue, total, practice, q, streak, bestStreak, missed, current, qStart, timerInt, locked;
+
+// every round goes through each symbol in the section once; `only` limits it to a practice list
+function startGame(m, only) {
+  mode = m; practice = !!only;
+  queue = shuffle(only || syms); total = queue.length;
+  q = 0; streak = 0; bestStreak = 0; missed = [];
+  go('game'); $('qTotal').textContent = total; nextQ();
+}
+
+const lastMissed = () => store.get('lastMissed:' + secId, null);
+const label = s => mode === 'fi' ? s.fi : s.sv;
+
+// wrong options come from the same section first (harder), then from the rest
+function options(cur) {
+  const same = shuffle(SYMBOLS.filter(s => s !== cur && s.sec === cur.sec && label(s) !== label(cur)));
+  const other = shuffle(SYMBOLS.filter(s => s.sec !== cur.sec && label(s) !== label(cur)));
+  return shuffle([cur, ...[...same, ...other].slice(0, 3)]);
+}
+
+function nextQ() {
+  if ($('game').classList.contains('hidden')) return;   // the player quit while the next question was pending
+  if (!queue.length) return finish();
+  q++; locked = false;
+  current = queue.pop();
+  $('qNum').textContent = q; $('misses').textContent = missed.length; $('streak').textContent = streak;
+  $('feedback').textContent = ''; $('feedback').className = 'feedback';
+  $('explain').classList.add('hidden'); $('nextBar').classList.add('hidden');
+  const opts = options(current), st = $('stage');
+  if (mode === 'find') {
+    st.innerHTML = `<div class="prompt">${esc(current.sv)}</div><div class="sym-choices">${
+      opts.map(s => `<button data-n="${s.n}" aria-label="Alternativ">${symHtml(s)}</button>`).join('')}</div>`;
+  } else {
+    st.innerHTML = symHtml(current, 'big-sym') + `<div class="choices">${
+      opts.map((s, k) => `<button class="btn" data-n="${s.n}"><span class="key">${k + 1}</span><span>${esc(label(s))}</span></button>`).join('')}</div>`;
+  }
+  st.querySelectorAll('[data-n]').forEach(b => b.onclick = () => answer(+b.dataset.n === current.n, b));
+  qStart = performance.now();
+  clearInterval(timerInt);
+  timerInt = setInterval(() => {
+    const left = Math.max(0, 1 - (performance.now() - qStart) / TIME);
+    $('timerBar').style.width = left * 100 + '%';
+    if (left === 0) answer(false, null, true);
+  }, 50);
+}
+
+function answer(ok, el, timedOut = false) {
+  if (locked) return; locked = true; clearInterval(timerInt);
+  const fb = $('feedback');
+  $('stage').querySelectorAll('[data-n]').forEach(b => b.disabled = true);
+  if (ok) {
+    streak++; bestStreak = Math.max(bestStreak, streak);
+    profile.xp += 10;
+    progress[current.n] = Math.min(MASTER, box(current) + 1);
+    if (el) el.classList.add('right');
+    fb.className = 'feedback good';
+    fb.textContent = streak >= 3 ? `🔥 ${streak} i rad!` : ['Snyggt!', 'Rätt!', 'Ja!', 'Precis!'][q % 4];
+    floatPts('+10 XP', el); beep(true);
+    $('streakPill').classList.remove('pop'); void $('streakPill').offsetWidth; $('streakPill').classList.add('pop');
+    setTimeout(nextQ, 900);
+  } else {
+    streak = 0; missed.push(current);
+    progress[current.n] = 0;
+    $('misses').parentElement.classList.remove('shake'); void $('misses').offsetWidth; $('misses').parentElement.classList.add('shake');
+    if (el) { el.classList.add('wrong'); el.classList.add('shake'); }
+    const rightEl = $('stage').querySelector(`[data-n="${current.n}"]`);
+    if (rightEl) rightEl.classList.add('right');
+    fb.className = 'feedback bad';
+    fb.textContent = timedOut ? '⏰ Tiden tog slut' : 'Inte riktigt';
+    // on a miss, show the right answer and let the player read it before moving on
+    $('explain').innerHTML = (mode === 'find' ? '' : `<b>${current.n}. ${esc(current.sv)}</b><br>`) +
+      `<span class="fi">${esc(current.fi)}</span>` + (current.note ? `<br>${esc(current.note)}` : '');
+    $('explain').classList.remove('hidden'); $('nextBar').classList.remove('hidden');
+    beep(false);
+  }
+  store.set('progress', progress);
+  store.set('profile', profile);
+  $('misses').textContent = missed.length; $('streak').textContent = streak;
+}
+$('nextBtn').onclick = () => nextQ();
+
+function finish() {
+  const n = missed.length;
+  // personal best = fewest misses on a full round of the section
+  const key = 'misses:' + secId + ':' + mode, prevBest = profile.best[key];
+  if (!practice) {
+    profile.best[key] = Math.min(prevBest ?? Infinity, n);
+    store.set('lastMissed:' + secId, { mode, ids: missed.map(s => s.n) });
+  }
+  const today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
+  if (profile.lastDay !== today) { profile.daily = profile.lastDay === yest ? profile.daily + 1 : 1; profile.lastDay = today; }
+  store.set('profile', profile);
+  go('results');
+  const rate = n / total;
+  $('medal').textContent = n === 0 ? '🏆' : rate <= .1 ? '🥇' : rate <= .25 ? '🥈' : rate <= .4 ? '🥉' : '💪';
+  $('finalScore').textContent = n === 0 ? 'Inga missar!' : n + (n === 1 ? ' miss' : ' missar');
+  $('finalInfo').textContent = `${total - n}/${total} rätt · längsta svit ${bestStreak}` +
+    (practice ? ' · övningsrunda' : ` · rekord ${profile.best[key]} missar`);
+  $('newBest').classList.toggle('hidden', practice || prevBest === undefined || n >= prevBest);
+  $('reviewBox').classList.toggle('hidden', !n);
+  $('reviewList').innerHTML = missed.map(s => tileHtml(s, true)).join('');
+  $('practiceBtn').classList.toggle('hidden', !n);
+  $('practiceBtn').textContent = n === 1 ? 'Öva på den missade' : `Öva på de ${n} missade`;
+  const toPractice = [...missed];
+  $('practiceBtn').onclick = () => startGame(mode, toPractice);
+  $('againBtn').textContent = 'Spela alla ' + syms.length + ' igen';
+  $('againBtn').className = 'btn' + (n ? '' : ' primary');
+  $('againBtn').onclick = () => startGame(mode);
+  if (rate <= .1) confetti();
+}
+
+// ---------- juice ----------
+function floatPts(text, el) {
+  const r = (el || $('stage')).getBoundingClientRect();
+  const d = document.createElement('div'); d.className = 'float'; d.textContent = text;
+  d.style.left = r.left + r.width / 2 - 30 + 'px'; d.style.top = r.top + 'px';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 900);
+}
+
+let audio;
+function beep(good) {
+  if (profile.muted) return;
+  try {
+    audio = audio || new AudioContext();
+    const notes = good ? [660, 880] : [220, 180];
+    notes.forEach((f, k) => {
+      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + k * 0.09;
+      o.type = good ? 'triangle' : 'sawtooth'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.16);
+    });
+  } catch {}
+}
+
+function confetti() {
+  const c = $('confetti'), x = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const colors = ['#3b5bdb', '#2f9e44', '#f59f00', '#e03131', '#ae3ec9'];
+  const ps = Array.from({ length: 140 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5,
+    vx: (Math.random() - .5) * 4, vy: 2 + Math.random() * 4, r: Math.random() * 6.28, s: 6 + Math.random() * 6, col: colors[Math.random() * 5 | 0] }));
+  let f = 0;
+  (function tick() {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += .05; p.r += .1;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.col; x.fillRect(-p.s/2, -p.s/4, p.s, p.s/2); x.restore(); }
+    if (++f < 200) requestAnimationFrame(tick); else x.clearRect(0, 0, c.width, c.height);
+  })();
+}
+
+function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// ---------- keyboard (for computers; the game is built for touch) ----------
+document.addEventListener('keydown', e => {
+  if (!$('learn').classList.contains('hidden')) {
+    if (e.key === ' ') { e.preventDefault(); $('flip').classList.toggle('on'); }
+    if (e.key === 'ArrowRight') learnStep(1);
+    if (e.key === 'ArrowLeft') learnStep(-1);
+  }
+  if (!$('game').classList.contains('hidden')) {
+    if (!locked && /^[1-4]$/.test(e.key)) { const b = $('stage').querySelectorAll('[data-n]')[+e.key - 1]; b && b.click(); }
+    if (locked && (e.key === 'Enter' || e.key === ' ') && !$('nextBar').classList.contains('hidden')) { e.preventDefault(); nextQ(); }
+  }
+});
+
+// ---------- boot ----------
+$('secSel').onchange = e => { loadSection(+e.target.value); renderHome(); };
+$('muteBtn').onclick = () => { profile.muted = !profile.muted; store.set('profile', profile); renderHeader(); };
+loadSection(store.get('section', 0));
+go('home');
+</script>
+</body>
+</html>
