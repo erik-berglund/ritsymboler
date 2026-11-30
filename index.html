@@ -335,12 +335,24 @@ function options(cur) {
   return shuffle([cur, ...[...same, ...other].slice(0, 3)]);
 }
 
+// A rare extra question outside the round: never counted, listed or explained. Gone once answered right.
+const EXTRA = { n: 0, sv: 'Vehicle Marker', vb: '-30 0 160 100', svg:
+  '<circle cx="50" cy="50" r="47" fill="#7a1f24"/>' +
+  '<path d="M37 28h26c3 0 5 2 6 4l5 13h3c2 0 3 1 3 3v1c0 1-1 2-2 2h-1l2 3c1 1 1 2 1 4v13c0 2-1 3-3 3H23c-2 0-3-1-3-3V58c0-2 0-3 1-4l2-3h-1c-1 0-2-1-2-2v-1c0-2 1-3 3-3h3l5-13c1-2 3-4 6-4z" fill="#fff"/>' +
+  '<path d="M39 33h22c1 0 2 1 2 2l4 11H33l4-11c0-1 1-2 2-2z" fill="#7a1f24"/>' +
+  '<path d="M26 56l9 2c1 0 1 3 0 3h-8c-1 0-2-1-2-2v-2c0-1 0-1 1-1zM74 56l-9 2c-1 0-1 3 0 3h8c1 0 2-1 2-2v-2c0-1 0-1-1-1z" fill="#7a1f24"/>' +
+  '<rect x="40" y="62" width="20" height="3" rx="1.5" fill="#7a1f24"/>' +
+  '<rect x="24" y="72" width="11" height="9" rx="2" fill="#fff"/><rect x="65" y="72" width="11" height="9" rx="2" fill="#fff"/>' };
+const extraDone = () => store.get('x1', false);
+const extraNow = () => (mode === 'sym' || mode === 'find') && !extraDone() && Math.random() < 0.01;
+
 function nextQ() {
   if ($('game').classList.contains('hidden')) return;   // the player quit while the next question was pending
   if (!queue.length) return finish();
-  q++; locked = false;
-  current = queue.pop();
-  $('qNum').textContent = q; $('misses').textContent = missed.length; $('streak').textContent = streak;
+  locked = false;
+  if (extraNow()) current = EXTRA;
+  else { q++; current = queue.pop(); }
+  $('qNum').textContent = Math.max(q, 1); $('misses').textContent = missed.length; $('streak').textContent = streak;
   $('feedback').textContent = ''; $('feedback').className = 'feedback';
   $('explain').classList.add('hidden'); $('nextBar').classList.add('hidden');
   const opts = options(current), st = $('stage');
@@ -365,6 +377,15 @@ function answer(ok, el, timedOut = false) {
   if (locked) return; locked = true; clearInterval(timerInt);
   const fb = $('feedback');
   $('stage').querySelectorAll('[data-n]').forEach(b => b.disabled = true);
+  if (current === EXTRA) {   // no misses, stars, streak or explanation for this one
+    if (el) el.classList.add(ok ? 'right' : 'wrong');
+    if (!ok) { const r = $('stage').querySelector('[data-n="0"]'); r && r.classList.add('right'); }
+    fb.className = 'feedback ' + (ok ? 'good' : 'bad');
+    fb.textContent = ok ? 'Rätt!' : timedOut ? '⏰ Tiden tog slut' : 'Inte riktigt';
+    if (ok) { store.set('x1', true); profile.xp += 10; store.set('profile', profile); floatPts('+10 XP', el); renderHeader(); }
+    beep(ok);
+    return setTimeout(nextQ, ok ? 900 : 1800);
+  }
   if (ok) {
     streak++; bestStreak = Math.max(bestStreak, streak);
     profile.xp += 10;
